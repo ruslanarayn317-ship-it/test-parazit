@@ -14,7 +14,6 @@
   .option { display: block; width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 10px; border: 2px solid #e0e0e0; border-radius: 12px; background: #fafafa; font-size: 15px; cursor: pointer; transition: 0.2s; color: #1a1a2e; }
   .option:active { transform: scale(0.98); }
   
-  .option.selected { border-color: #3498db; background: #ebf5fb; }
   .option.correct { border-color: #2ecc71; background: #eafaf1; }
   .option.wrong { border-color: #e74c3c; background: #fdedec; }
   .option.disabled { pointer-events: none; }
@@ -118,88 +117,48 @@ function loadQuestion() {
     const btn = document.createElement('button');
     btn.className = 'option';
     btn.innerHTML = `<b>${letters[index]})</b> ${opt}`;
-    btn.dataset.index = index; // ВАЖНО: сохраняем индекс кнопки
+    btn.dataset.index = index;
     
-    // Если уже отвечали
     if (userAnswers[q.num]) {
       btn.classList.add('disabled');
       const selectedArr = userAnswers[q.num].selected;
       
-      // Если индекс этой кнопки есть в списке правильных, красим в зеленый
       if (q.correctIndices.includes(index)) {
         btn.classList.add('correct');
       }
-      // Если пользователь выбрал эту кнопку, но её нет в списке правильных, красим в красный
       if (selectedArr.includes(index) && !q.correctIndices.includes(index)) {
         btn.classList.add('wrong');
       }
       
       isAnswered = true;
     } else {
+      // ВОТ ЗДЕСЬ МАГИЯ: подсветка при клике
       btn.onclick = () => {
         if (isAnswered) return;
-        btn.classList.toggle('selected');
+        
+        // Если уже нажимали на этот вариант - ничего не делаем
+        if (btn.classList.contains('correct') || btn.classList.contains('wrong')) return;
+        
+        // Проверяем правильный ли это индекс
+        if (q.correctIndices.includes(index)) {
+          btn.classList.add('correct');
+        } else {
+          btn.classList.add('wrong');
+        }
       };
     }
     
     optionsEl.appendChild(btn);
   });
 
-  if (isAnswered) {
-    nextBtn.classList.remove('hidden');
-    nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
-  } else {
-    const checkBtn = document.createElement('button');
-    checkBtn.className = 'btn';
-    checkBtn.textContent = 'Проверить';
-    checkBtn.style.marginTop = '12px';
-    checkBtn.onclick = checkAnswer;
-    optionsEl.appendChild(checkBtn);
-  }
-}
-
-function checkAnswer() {
-  if (isAnswered) return;
-  isAnswered = true;
+  // Показываем кнопку "Дальше" сразу (или после первого клика?)
+  // Если хочешь, чтобы кнопка "Дальше" появлялась только после клика - раскомментируй код ниже
+  /*
+  nextBtn.classList.remove('hidden');
+  nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
+  */
   
-  const q = questions[current];
-  const selectedBtns = Array.from(optionsEl.querySelectorAll('.option.selected'));
-  const selectedIndices = selectedBtns.map(b => parseInt(b.dataset.index));
-  
-  userAnswers[q.num] = { selected: selectedIndices };
-  
-  selectedBtns.forEach(b => b.classList.remove('selected'));
-
-  const allOptions = optionsEl.querySelectorAll('.option');
-  
-  allOptions.forEach((o, index) => {
-    o.classList.add('disabled');
-    if (q.correctIndices.includes(index)) {
-      o.classList.add('correct');
-    }
-  });
-
-  // Красим неверно выбранные в красный
-  selectedIndices.forEach(index => {
-    if (!q.correctIndices.includes(index)) {
-      allOptions[index].classList.add('wrong');
-    }
-  });
-
-  // Проверяем, правильно ли ответил юзер
-  let isFullyCorrect = true;
-  if (selectedIndices.length === 0) isFullyCorrect = false;
-  selectedIndices.forEach(index => {
-    if (!q.correctIndices.includes(index)) isFullyCorrect = false;
-  });
-  
-  if (selectedIndices.length !== q.correctIndices.length) isFullyCorrect = false;
-
-  if (isFullyCorrect) score++;
-
-  const checkBtn = Array.from(optionsEl.querySelectorAll('button.btn')).find(b => b.textContent === 'Проверить');
-  if (checkBtn) checkBtn.remove();
-  
+  // А пока просто показываем её сразу, чтобы можно было пропустить вопрос
   nextBtn.classList.remove('hidden');
   nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
 }
