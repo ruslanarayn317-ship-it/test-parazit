@@ -97,7 +97,6 @@
 </div>
 
 <script>
-// Вся база вопросов (текстовая часть)
 const originalQuestions = [
   { num: 17, q: "Установите соответствие: а. Эктопаразитизм — 1. Жизненный цикл паразита может включать как свободный образ жизни, так и паразитический; б. Ларвальный паразитизм — 2. Паразитизм для данного вида - случайное явление; в. Истинный факультативный паразитизм — 3. Паразит использует тело хозяина только для питания или размножения; г. Ложный паразитизм — 4. Паразитирование на поверхности тела хозяина, без внедрения в его ткани или органы; д. Временный паразитизм — 5. Паразитируют только личиночные стадии", options: ["а-4, б-5, в-1, г-2, д-3", "а-1, б-2, в-3, г-4, д-5", "а-3, б-4, в-5, г-1, д-2"], correct: "а-4, б-5, в-1, г-2, д-3" },
   { num: 18, q: "Установите соответствие: а. Аспирационный — 1. Попадает в кровеносную систему только при кровососании; б. Пероральный — 2. Паразит помимо трансмиссивного пути передачи может распространиться и иным путем; в. Контактный — 3. Переход паразита на наружные покровы организма при соприкосновении с источником заражения; г. Облигатно-трансмиссивный — 4. Заражение при вдыхании контаминированного паразитом воздуха; д. Факультативно-трансмиссивный — 5. Заражение через рот, при заглатывании загрязненной воды или пищи", options: ["а-4, б-5, в-3, г-1, д-2", "а-1, б-2, в-3, г-4, д-5", "а-5, б-4, в-3, г-2, д-1"], correct: "а-4, б-5, в-3, г-1, д-2" },
@@ -486,13 +485,10 @@ const originalQuestions = [
   { num: 448, q: "При исследовании спинномозговой жидкости диагностируют:", options: ["лямблиоз", "трипаносомоз", "кожный лейшманиоз", "трихомоноз", "амебиаз"], correct: "трипаносомоз" },
   { num: 449, q: "Заражение Trichomonas hominis происходит:", options: ["перорально с пищей и водой", "при укусе комара рода Anopheles", "половым путем", "при укусе москита"], correct: "перорально с пищей и водой" },
   { num: 450, q: "Наиболее характерные симптомы для ранней фазы гельминтозов:", options: ["анурия, менингеальные симптомы, диарея, лейкоцитоз", "лихорадка, экзантема, отеки, эозинофилия", "миалгия, носовые кровотечения, метеоризм, гепатоспленомегалия", "желтуха, гепатомегалия, олигурия", "лимфаденопатия, ангина, спленомегалия, лейкоцитоз"], correct: "лихорадка, экзантема, отеки, эозинофилия" },
-  { num: 451, q: "Географическое распространение дикроцелиоза:", options: ["повсеместное", "только в бассейнах рек Сибири", "бассейн реки Волги", "Южная Африка", "Южная Америка", "страны Юго-Восточной Азии"], correct: "страны Юго-Восточной Азии" },
+  { num: 451, q: "Географическое распространение дикроцелиоза:", options: ["повсеместное", "только в бассейнах рек Сибири", "бассейн реки Волги", "Южная Африка", "Южная Америка", "страны Юго-Восточной Азии"], correct: "страны Юго-Восточной Азии" }
 ];
 
-];
-
-// ===== НОВАЯ ЛОГИКА ТЕСТА (С ИСПРАВЛЕННОЙ ПОДСВЕТКОЙ) =====
-
+// ===== ЛОГИКА ТЕСТА =====
 let questions = [];
 let current = 0;
 let score = 0;
@@ -506,7 +502,6 @@ const prevBtn = document.getElementById('prevBtn');
 const progressEl = document.getElementById('progress');
 const resultEl = document.getElementById('result');
 
-// Перемешивание
 function shuffle(array) {
   let currentIndex = array.length, randomIndex;
   while (currentIndex != 0) {
@@ -544,13 +539,17 @@ function loadQuestion() {
     btn.className = 'option';
     btn.innerHTML = `<b>${letters[index]})</b> ${opt}`;
     
-    // Восстанавливаем состояние, если уже отвечали
     if (userAnswers[q.num]) {
       btn.classList.add('disabled');
-      // Если этот вариант правильный — красим в зеленый
-      if (opt === q.correct) btn.classList.add('correct');
-      // Если юзер выбрал этот вариант, но он неправильный — красим в красный
-      if (userAnswers[q.num].selected === opt && opt !== q.correct) btn.classList.add('wrong');
+      
+      const cleanStr = (str) => str.replace(/[\s,]/g, '').toLowerCase();
+      const cleanOpt = cleanStr(opt);
+      const cleanCorrect = cleanStr(q.correct);
+      
+      const isThisCorrect = (opt === q.correct) || (q.correct.includes(',') && cleanCorrect.includes(cleanOpt));
+
+      if (isThisCorrect) btn.classList.add('correct');
+      if (userAnswers[q.num].selected === opt && !isThisCorrect) btn.classList.add('wrong');
       answered = true;
     } else {
       btn.onclick = () => selectAnswer(btn, opt, q.correct, q.num);
@@ -560,6 +559,11 @@ function loadQuestion() {
   });
 
   if (answered) {
+    nextBtn.classList.remove('hidden');
+    nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
+  }
+}
+
 function selectAnswer(btn, selected, correct, num) {
   if (answered) return;
   answered = true;
@@ -569,8 +573,6 @@ function selectAnswer(btn, selected, correct, num) {
 
   userAnswers[num] = { selected: selected, correct: correct };
   
-  // Умная проверка: если правильный ответ содержит запятую (несколько вариантов),
-  // то мы проверяем, входит ли выбранный текст в этот список.
   const cleanStr = (str) => str.replace(/[\s,]/g, '').toLowerCase();
   const cleanSelected = cleanStr(selected);
   const cleanCorrect = cleanStr(correct);
@@ -592,19 +594,14 @@ function selectAnswer(btn, selected, correct, num) {
     score++;
   } else {
     btn.classList.add('wrong');
-    // Находим кнопки с правильным текстом и красим их в зеленый
     allOptions.forEach(o => {
       const btnText = o.innerHTML.replace(/^<b>[а-я]<\/b>\s*/, '').trim();
-      // Проверяем, является ли текст кнопки частью правильного ответа
       if (btnText === correct || correct.includes(btnText)) {
         o.classList.add('correct');
       }
     });
   }
 
-  nextBtn.classList.remove('hidden');
-  nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
-}
   nextBtn.classList.remove('hidden');
   nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
 }
@@ -649,7 +646,6 @@ function showResult() {
   `;
 }
 
-// Запуск
 initTest();
 </script>
 </body>
