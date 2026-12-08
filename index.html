@@ -607,10 +607,14 @@ function selectAnswer(btn, selected, correct, num) {
     score++;
   } else {
     btn.classList.add('wrong');
+    
     // Находим правильную кнопку и красим её в зеленый
     allOptions.forEach(o => {
+      // Получаем текст кнопки, убирая букву в начале
       const btnText = o.innerHTML.replace(/^<b>[а-я]<\/b>\s*/, '').trim();
-      if (btnText === correct) {
+      
+      // Если текст кнопки совпадает с правильным ответом (или содержится в нем)
+      if (btnText === correct || correct.includes(btnText)) {
         o.classList.add('correct');
       }
     });
