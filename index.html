@@ -574,22 +574,42 @@ function selectAnswer(btn, selected, correct, num) {
 
   userAnswers[num] = { selected: selected, correct: correct };
   
-  // Проверка: правильный ли ответ
+  // Умная проверка: если правильный ответ содержит запятую (несколько вариантов),
+  // то мы проверяем, входит ли выбранный текст в этот список.
+  const cleanStr = (str) => str.replace(/[\s,]/g, '').toLowerCase();
+  const cleanSelected = cleanStr(selected);
+  const cleanCorrect = cleanStr(correct);
+  
+  let isCorrect = false;
+  
   if (selected === correct) {
+    isCorrect = true;
+  } else if (correct.includes(',')) {
+    if (cleanCorrect.includes(cleanSelected)) {
+      isCorrect = true;
+    }
+  } else if (cleanSelected.includes(cleanCorrect) || cleanCorrect.includes(cleanSelected)) {
+    isCorrect = true;
+  }
+
+  if (isCorrect) {
     btn.classList.add('correct');
     score++;
   } else {
     btn.classList.add('wrong');
-    // Находим кнопку с правильным текстом и красим её в зеленый
+    // Находим кнопки с правильным текстом и красим их в зеленый
     allOptions.forEach(o => {
-      // Извлекаем текст из кнопки (убираем букву в начале)
       const btnText = o.innerHTML.replace(/^<b>[а-я]<\/b>\s*/, '').trim();
-      if (btnText === correct) {
+      // Проверяем, является ли текст кнопки частью правильного ответа
+      if (btnText === correct || correct.includes(btnText)) {
         o.classList.add('correct');
       }
     });
   }
 
+  nextBtn.classList.remove('hidden');
+  nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
+}
   nextBtn.classList.remove('hidden');
   nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
 }
