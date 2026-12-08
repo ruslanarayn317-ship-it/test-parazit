@@ -560,11 +560,6 @@ function loadQuestion() {
   });
 
   if (answered) {
-    nextBtn.classList.remove('hidden');
-    nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
-  }
-}
-
 function selectAnswer(btn, selected, correct, num) {
   if (answered) return;
   answered = true;
