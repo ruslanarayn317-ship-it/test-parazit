@@ -573,19 +573,26 @@ function selectAnswer(btn, selected, correct, num) {
 
   userAnswers[num] = { selected: selected, correct: correct };
   
-  const cleanStr = (str) => str.replace(/[\s,]/g, '').toLowerCase();
+  // Убираем лишние символы, пробелы и приводим к нижнему регистру для сравнения
+  const cleanStr = (str) => str.replace(/[\s,.;()\-]/g, '').toLowerCase();
+  
   const cleanSelected = cleanStr(selected);
   const cleanCorrect = cleanStr(correct);
   
   let isCorrect = false;
-  
+
+  // 1. Если тексты совпадают полностью
   if (selected === correct) {
     isCorrect = true;
-  } else if (correct.includes(',')) {
+  } 
+  // 2. Если в правильном ответе перечислены варианты через запятую, и твой ответ входит в этот список
+  else if (correct.includes(',')) {
     if (cleanCorrect.includes(cleanSelected)) {
       isCorrect = true;
     }
-  } else if (cleanSelected.includes(cleanCorrect) || cleanCorrect.includes(cleanSelected)) {
+  } 
+  // 3. Если правильный ответ — это часть твоего ответа (или наоборот)
+  else if (cleanSelected.includes(cleanCorrect) || cleanCorrect.includes(cleanSelected)) {
     isCorrect = true;
   }
 
@@ -594,13 +601,19 @@ function selectAnswer(btn, selected, correct, num) {
     score++;
   } else {
     btn.classList.add('wrong');
+    // Находим кнопку с правильным ответом и красим её в зеленый
     allOptions.forEach(o => {
+      // Достаем чистый текст из кнопки (убираем букву а) и т.д.)
       const btnText = o.innerHTML.replace(/^<b>[а-я]<\/b>\s*/, '').trim();
-      if (btnText === correct || correct.includes(btnText)) {
+      const cleanBtnText = cleanStr(btnText);
+      
+      // Если текст кнопки совпадает с правильным ответом или является его частью
+      if (cleanBtnText === cleanCorrect || cleanCorrect.includes(cleanBtnText)) {
         o.classList.add('correct');
       }
     });
   }
+
 
   nextBtn.classList.remove('hidden');
   nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
