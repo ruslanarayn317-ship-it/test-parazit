@@ -489,7 +489,9 @@ const originalQuestions = [
   { num: 451, q: "Географическое распространение дикроцелиоза:", options: ["повсеместное", "только в бассейнах рек Сибири", "бассейн реки Волги", "Южная Африка", "Южная Америка", "страны Юго-Восточной Азии"], correct: "страны Юго-Восточной Азии" },
 ];
 
-// ===== ЛОГИКА ТЕСТА =====
+];
+
+// ===== НОВАЯ ЛОГИКА ТЕСТА (С ИСПРАВЛЕННОЙ ПОДСВЕТКОЙ) =====
 
 let questions = [];
 let current = 0;
@@ -504,7 +506,7 @@ const prevBtn = document.getElementById('prevBtn');
 const progressEl = document.getElementById('progress');
 const resultEl = document.getElementById('result');
 
-// Перемешивание массива (Фишер-Йетс)
+// Перемешивание
 function shuffle(array) {
   let currentIndex = array.length, randomIndex;
   while (currentIndex != 0) {
@@ -528,16 +530,13 @@ function loadQuestion() {
   answered = false;
   const q = questions[current];
   
-  // Показываем оригинальный номер вопроса и прогресс
   progressEl.textContent = `Вопрос №${q.num} (${current + 1} из ${questions.length})`;
   questionEl.textContent = q.q;
   optionsEl.innerHTML = '';
   
-  // Кнопки
   nextBtn.classList.add('hidden');
   prevBtn.classList.toggle('hidden', current === 0);
 
-  // Перемешиваем варианты ответов (но сохраняем привязку букв)
   const letters = ['а', 'б', 'в', 'г', 'д', 'е', 'ж', 'з', 'и', 'к', 'л', 'м', 'н', 'о', 'п', 'р', 'с', 'т', 'у'];
   
   q.options.forEach((opt, index) => {
@@ -545,10 +544,12 @@ function loadQuestion() {
     btn.className = 'option';
     btn.innerHTML = `<b>${letters[index]})</b> ${opt}`;
     
-    // Если уже отвечали на этот вопрос, восстанавливаем состояние
+    // Восстанавливаем состояние, если уже отвечали
     if (userAnswers[q.num]) {
       btn.classList.add('disabled');
+      // Если этот вариант правильный — красим в зеленый
       if (opt === q.correct) btn.classList.add('correct');
+      // Если юзер выбрал этот вариант, но он неправильный — красим в красный
       if (userAnswers[q.num].selected === opt && opt !== q.correct) btn.classList.add('wrong');
       answered = true;
     } else {
@@ -560,11 +561,7 @@ function loadQuestion() {
 
   if (answered) {
     nextBtn.classList.remove('hidden');
-    if (current === questions.length - 1) {
-      nextBtn.textContent = 'Завершить';
-    } else {
-      nextBtn.textContent = 'Дальше →';
-    }
+    nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
   }
 }
 
@@ -575,29 +572,26 @@ function selectAnswer(btn, selected, correct, num) {
   const allOptions = optionsEl.querySelectorAll('.option');
   allOptions.forEach(o => o.classList.add('disabled'));
 
-  // Записываем ответ
   userAnswers[num] = { selected: selected, correct: correct };
   
-  // Сравниваем (убираем лишние символы и приводим к нижнему регистру для сложных ответов)
-  const cleanStr = (str) => str.replace(/[\s,]/g, '').toLowerCase();
-  
-  if (cleanStr(selected) === cleanStr(correct)) {
+  // Проверка: правильный ли ответ
+  if (selected === correct) {
     btn.classList.add('correct');
     score++;
   } else {
     btn.classList.add('wrong');
-    // Находим и подсвечиваем правильный
+    // Находим кнопку с правильным текстом и красим её в зеленый
     allOptions.forEach(o => {
-      if (o.innerHTML.includes(correct)) o.classList.add('correct');
+      // Извлекаем текст из кнопки (убираем букву в начале)
+      const btnText = o.innerHTML.replace(/^<b>[а-я]<\/b>\s*/, '').trim();
+      if (btnText === correct) {
+        o.classList.add('correct');
+      }
     });
   }
 
   nextBtn.classList.remove('hidden');
-  if (current === questions.length - 1) {
-    nextBtn.textContent = 'Завершить';
-  } else {
-    nextBtn.textContent = 'Дальше →';
-  }
+  nextBtn.textContent = (current === questions.length - 1) ? 'Завершить' : 'Дальше →';
 }
 
 nextBtn.onclick = () => {
@@ -640,7 +634,7 @@ function showResult() {
   `;
 }
 
-// Запуск при загрузке страницы
+// Запуск
 initTest();
 </script>
 </body>
